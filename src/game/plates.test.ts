@@ -23,11 +23,47 @@ describe('generación de matrículas', () => {
       expect(plates).toHaveLength(10);
       for (const p of plates) {
         const c = getChallenge(p.challenge)!;
-        expect(dict.solutions(p.pattern).some((w) => c.test(w))).toBe(true);
+        const sols = dict.solutions(p.pattern);
+        expect(sols.some((w) => c.test(w))).toBe(true);
+        if (c.restrictive) expect(sols.some((w) => !c.test(w))).toBe(true);
       }
     }
   });
   it('clásico: 10 matrículas', () => {
     expect(generatePlates(dict, 'clasico', 7)).toHaveLength(10);
+  });
+});
+
+describe('Combo de vocales: nunca retos imposibles', () => {
+  it('200 partidas en todas las ligas', async () => {
+    const { unlockedFirstConsonants, LEAGUES } = await import('./leagues.ts');
+    for (const l of LEAGUES) {
+      const allowedFirst = unlockedFirstConsonants(l.min);
+      for (let seed = 1; seed <= 30; seed++) {
+        for (const p of generatePlates(dict, 'combo_vocales', seed * 97 + l.min, { allowedFirst })) {
+          const c = getChallenge(p.challenge)!;
+          const sols = dict.solutions(p.pattern);
+          expect(allowedFirst.has(p.pattern[0])).toBe(true);
+          expect(sols.some(c.test)).toBe(true);
+          if (c.restrictive) expect(sols.some((w) => !c.test(w))).toBe(true);
+        }
+      }
+    }
+  });
+  it('excluye condiciones sin matrículas compatibles', async () => {
+    const { buildDictionary } = await import('./dictionary.ts');
+    // Diccionario mínimo: nadie usa U ni E, todas usan A y ninguna llega a 7 letras.
+    const tiny = buildDictionary(['barca', 'barco', 'cabra', 'bárico']);
+    const seen = new Set<string>();
+    for (let seed = 1; seed <= 20; seed++) {
+      for (const p of generatePlates(tiny, 'combo_vocales', seed)) {
+        seen.add(p.challenge!);
+        expect(['usa_u', 'sin_a', 'sin_e', 'siete_letras']).not.toContain(p.challenge);
+        const c = getChallenge(p.challenge)!;
+        expect(tiny.solutions(p.pattern).some(c.test)).toBe(true);
+      }
+    }
+    expect([...seen].sort()).toEqual(['tres_vocales', 'tres_vocales_distintas', 'usa_i']);
+    expect(() => generatePlates(buildDictionary(['barca']), 'combo_vocales', 1)).toThrow(/Ninguna condición/);
   });
 });

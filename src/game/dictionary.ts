@@ -1,3 +1,4 @@
+import { EXCLUDED_LETTERS } from './leagues.ts';
 import { consonantPattern, normalizeWord, plainKey } from './normalize.ts';
 
 /** Formato de public/data/dictionary.json (generado por scripts/import-words.ts). */
@@ -24,6 +25,8 @@ export function buildDictionary(words: Iterable<string>): Dictionary {
   for (const raw of words) {
     const w = normalizeWord(raw);
     if (exact.has(w)) continue;
+    // Letras excluidas del juego (Ñ): la palabra no se puede jugar ni generar matrículas.
+    if (Array.from(w).some((ch) => EXCLUDED_LETTERS.has(ch))) continue;
     exact.set(w, w);
     const k = plainKey(w);
     if (!plain.has(k)) plain.set(k, w);

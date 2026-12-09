@@ -1,55 +1,61 @@
-import type { AchievementId } from '../game/achievements.ts';
-import type { GameMode } from '../game/config.ts';
-import type { GameSummary } from '../game/engine.ts';
+import { normalizeProgress, type Progress } from '../game/progression.ts';
 
-/** Estadísticas del dispositivo (siempre) e insignias en modo local. */
-export interface LocalStats {
-  gamesPlayed: number;
-  solvedTotal: number;
-  passedTotal: number;
-  best: Partial<Record<GameMode, number>>;
-  bestCombo: number;
-  longestWord: string;
-  achievements: Partial<Record<AchievementId, { first: string; last: string; times: number }>>;
+/**
+ * Almacenamiento LOCAL provisional de la progresión (este navegador).
+ * Mientras Supabase no esté conectado es la única fuente; cuando lo esté, la fuente
+ * real es el servidor (ver lib/progress-repo.ts) y esto no se usa para rankings.
+ */
+const KEY = 'matriculas.progress.v2';
+/** Formato anterior (estadísticas e insignias de la versión con tres modos). */
+const LEGACY_KEY = 'matriculas.local.v1';
+
+interface LegacyStats {
+  gamesPlayed?: number;
+  solvedTotal?: number;
+  passedTotal?: number;
+  best?: Partial<Record<string, number>>;
+  bestCombo?: number;
+  longestWord?: string;
+  achievements?: Record<string, { first: string; last: string; times: number }>;
 }
 
-const KEY = 'matriculas.local.v1';
+/**
+ * Convierte los datos antiguos: conserva estadísticas e insignias compatibles.
+ * Los Puntos de Liga empiezan en 0 porque las partidas anteriores no guardaban su puntuación.
+ */
+export function migrateLegacy(old: LegacyStats): Progress {
+  return normalizeProgress({
+    games: old.gamesPlayed,
+    solved: old.solvedTotal,
+    passed: old.passedTotal,
+    bestScore: old.best?.contrarreloj,
+    bestCombo: old.bestCombo,
+    longestWord: old.longestWord,
+    achievements: old.achievements,
+  });
+}
 
-export const EMPTY_STATS: LocalStats = { gamesPlayed: 0, solvedTotal: 0, passedTotal: 0, best: {}, bestCombo: 0, longestWord: '', achievements: {} };
-
-export function readStats(): LocalStats {
+export function loadLocalProgress(): Progress {
   try {
     const raw = localStorage.getItem(KEY);
-    return raw ? { ...EMPTY_STATS, ...(JSON.parse(raw) as LocalStats) } : { ...EMPTY_STATS };
+    if (raw) return normalizeProgress(JSON.parse(raw));
+    const legacy = localStorage.getItem(LEGACY_KEY);
+    if (legacy) {
+      const migrated = migrateLegacy(JSON.parse(legacy) as LegacyStats);
+      saveLocalProgress(migrated);
+      return migrated;
+    }
   } catch {
-    return { ...EMPTY_STATS };
+    /* datos corruptos o almacenamiento bloqueado */
   }
+  return normalizeProgress(null);
 }
 
-/** Registra la partida y devuelve las insignias desbloqueadas por primera vez. */
-export function recordGame(mode: GameMode, s: GameSummary, unlocked: AchievementId[], longest: string): { stats: LocalStats; fresh: AchievementId[] } {
-  const st = readStats();
-  const now = new Date().toISOString();
-  const fresh: AchievementId[] = [];
-  const achievements = { ...st.achievements };
-  for (const id of unlocked) {
-    const prev = achievements[id];
-    if (!prev) fresh.push(id);
-    achievements[id] = prev ? { ...prev, last: now, times: prev.times + 1 } : { first: now, last: now, times: 1 };
-  }
-  const stats: LocalStats = {
-    gamesPlayed: st.gamesPlayed + 1,
-    solvedTotal: st.solvedTotal + s.solved,
-    passedTotal: st.passedTotal + s.passed,
-    best: { ...st.best, [mode]: Math.max(st.best[mode] ?? 0, s.score) },
-    bestCombo: Math.max(st.bestCombo, s.bestCombo),
-    longestWord: Array.from(longest).length > Array.from(st.longestWord).length ? longest : st.longestWord,
-    achievements,
-  };
+export function saveLocalProgress(p: Progress): boolean {
   try {
-    localStorage.setItem(KEY, JSON.stringify(stats));
+    localStorage.setItem(KEY, JSON.stringify(p));
+    return true;
   } catch {
-    /* almacenamiento lleno o bloqueado: se ignora */
+    return false;
   }
-  return { stats, fresh };
 }

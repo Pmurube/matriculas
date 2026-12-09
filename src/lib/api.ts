@@ -1,22 +1,33 @@
 import type { AchievementId } from '../game/achievements.ts';
 import type { GameMode, RareConsonantConfig } from '../game/config.ts';
+import type { LeagueId } from '../game/leagues.ts';
 import type { GameEvent } from '../game/engine.ts';
 import type { PlateSpec } from '../game/plates.ts';
 import { accessToken, getSupabase } from './supabase.ts';
 
-export type PeriodType = 'daily' | 'monthly' | 'alltime';
+/** Posiciones reales tras la partida (solo con Supabase). */
+export interface Ranks {
+  daily: number | null;
+  alltime: number | null;
+}
 
-export interface RankInfo {
-  period_type: PeriodType;
-  period_key: string;
-  position: number;
-  best_score: number;
+/** Resultado de liga de una partida (mismo formato en local y online). */
+export interface LeagueOutcome {
+  pointsEarned: number;
+  leaguePoints: number;
+  before: LeagueId;
+  after: LeagueId;
+  startedIn: LeagueId;
+  promotions: LeagueId[];
+  newConsonants: string[];
+  recordPosition: number | null;
 }
 
 export interface SubmitOk {
   status: 'finished';
   score: number;
-  ranks: RankInfo[];
+  ranks: Ranks;
+  league: LeagueOutcome;
   newAchievements: AchievementId[];
 }
 export interface SubmitRejected {
@@ -47,7 +58,7 @@ async function post<T>(path: string, body: unknown, token?: string | null): Prom
 }
 
 export function startOnlineGame(mode: GameMode) {
-  return post<{ gameId: string; plates: PlateSpec[]; rareConfig: RareConsonantConfig }>('/api/game/start', { mode });
+  return post<{ gameId: string; plates: PlateSpec[]; rareConfig: RareConsonantConfig; league?: LeagueId }>('/api/game/start', { mode });
 }
 
 export function submitOnlineGame(gameId: string, events: GameEvent[], clientElapsedMs: number) {
@@ -58,48 +69,40 @@ export function mergeAnonymous(targetToken: string, anonAccessToken: string) {
   return post<{ status: string }>('/api/account/merge', { anonAccessToken }, targetToken);
 }
 
-export interface LeaderRow {
+export interface DailyRow {
   position: number;
   alias: string;
   score: number;
-  mode: GameMode;
-  period_type: PeriodType;
+  league: LeagueId;
   period_key: string;
 }
 
-export async function fetchLeaderboard(mode: GameMode, period: PeriodType): Promise<{ rows: LeaderRow[]; me: { position: number; score: number } | null }> {
-  const p = getSupabase();
-  if (!p) return { rows: [], me: null };
-  const sb = await p;
-  const [{ data, error }, mine] = await Promise.all([
-    sb.rpc('get_leaderboard', { p_mode: mode, p_period: period, p_limit: 20 }),
-    sb.rpc('get_my_leaderboard_position', { p_mode: mode, p_period: period }),
-  ]);
-  if (error) throw new Error(error.message);
-  const me = Array.isArray(mine.data) && mine.data[0] ? { position: Number(mine.data[0].position), score: mine.data[0].score } : null;
-  return { rows: (data ?? []) as LeaderRow[], me };
+export interface AlltimeRow {
+  position: number;
+  alias: string;
+  league_points: number;
+  league: LeagueId;
 }
 
-export interface ServerAchievement {
-  achievement_id: AchievementId;
-  first_unlocked_at: string;
-  last_unlocked_at: string;
-  times_won: number;
+export interface MyRanks {
+  league: LeagueId;
+  league_points: number;
+  daily_score: number | null;
+  daily_position: number | null;
+  alltime_position: number | null;
 }
 
-export async function fetchMyAchievements(): Promise<ServerAchievement[]> {
-  const p = getSupabase();
-  if (!p) return [];
-  const sb = await p;
-  const { data, error } = await sb.from('user_achievements').select('achievement_id, first_unlocked_at, last_unlocked_at, times_won');
-  if (error) throw new Error(error.message);
-  return (data ?? []) as ServerAchievement[];
-}
-
-export async function fetchMyBest(mode: GameMode): Promise<number | null> {
+/** Rankings REALES (Supabase). Sin conexión devuelve null: nunca se simulan jugadores. */
+export async function fetchRankings(league: LeagueId): Promise<{ daily: DailyRow[]; alltime: AlltimeRow[]; me: MyRanks | null } | null> {
   const p = getSupabase();
   if (!p) return null;
   const sb = await p;
-  const { data } = await sb.from('games').select('score').eq('mode', mode).eq('status', 'finished').order('score', { ascending: false }).limit(1);
-  return Array.isArray(data) && data[0] ? (data[0].score as number) : null;
+  const [daily, alltime, me] = await Promise.all([
+    sb.rpc('get_daily_ranking', { p_league: league, p_limit: 20 }),
+    sb.rpc('get_alltime_ranking', { p_limit: 20 }),
+    sb.rpc('get_my_ranks'),
+  ]);
+  if (daily.error) throw new Error(daily.error.message);
+  if (alltime.error) throw new Error(alltime.error.message);
+  return { daily: (daily.data ?? []) as DailyRow[], alltime: (alltime.data ?? []) as AlltimeRow[], me: (me.data ?? null) as MyRanks | null };
 }

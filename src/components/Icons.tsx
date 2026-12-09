@@ -12,3 +12,5 @@ export const IconFlame = ({ className = 'h-4 w-4' }: P) => (<svg {...base} class
 export const IconCheck = ({ className = 'h-5 w-5' }: P) => (<svg {...base} className={className}><path d="m5 12 5 5 9-10" /></svg>);
 export const IconX = ({ className = 'h-5 w-5' }: P) => (<svg {...base} className={className}><path d="M6 6l12 12M18 6 6 18" /></svg>);
 export const IconSkip = ({ className = 'h-5 w-5' }: P) => (<svg {...base} className={className}><path d="m5 5 8 7-8 7M15 5v14" /></svg>);
+export const IconCar = ({ className = 'h-4 w-4' }: P) => (<svg {...base} className={className}><path d="M5 17h14M6 17v2M18 17v2M4 13l2-5a2 2 0 0 1 1.9-1.4h8.2A2 2 0 0 1 18 8l2 5v4H4v-4Z" /><circle cx="8" cy="14" r="1" /><circle cx="16" cy="14" r="1" /></svg>);
+export const IconPlay = ({ className = 'h-4 w-4' }: P) => (<svg {...base} className={className}><path d="M7 5v14l12-7Z" /></svg>);

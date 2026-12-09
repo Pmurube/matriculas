@@ -32,3 +32,13 @@ describe('reglas con el diccionario real (BRC)', () => {
     expect(dict.lookup('ampère')).toBe(null);
   });
 });
+
+describe('Ñ excluida', () => {
+  it('rechaza palabras con Ñ aunque existan', async () => {
+    const { buildDictionary } = await import('./dictionary.ts');
+    const d = buildDictionary(['cañón', 'barco']);
+    expect(d.lookup('cañón')).toBe(null);
+    expect(checkAnswer('cañón', 'cñn', d)).toMatchObject({ ok: false, message: 'La Ñ no se usa en este juego.' });
+    expect(d.patterns()).toEqual(['brc']);
+  });
+});

@@ -32,7 +32,15 @@ export function platesForMode(mode: GameMode): number {
   return COMBO_PLATES;
 }
 
-/** Bonus de rareza: consonante -> puntos. Vacío = 0 para todas (SPEC §4). */
+/** Bonus de rareza: consonante -> puntos por cada aparición (SPEC §3). */
 export type RareConsonantConfig = Partial<Record<string, number>>;
 
 export const EMPTY_RARE_CONFIG: RareConsonantConfig = {};
+
+/**
+ * CONSONANTES RARAS — configuración centralizada. Valores según su frecuencia en el
+ * diccionario (W 0,02 %, K 0,17 %, X 0,41 %, Y 1,06 %, Q 1,31 %, Z 2,05 %).
+ * La usan el juego en local, el «Cómo jugar» y la semilla de Supabase (tabla
+ * rare_consonant_config). Con Supabase conectado, manda la tabla.
+ */
+export const RARE_CONSONANTS: RareConsonantConfig = { w: 2, k: 2, x: 2, q: 1, y: 1, z: 1 };

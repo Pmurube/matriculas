@@ -11,11 +11,11 @@ import { formatScore, plateLetters } from '../game/normalize.ts';
  * Unidades "cqw" = 1 % del ancho de la matrícula (se ve igual en móvil y escritorio).
  */
 const PLATE = {
-  fontSize: '21cqw', // tamaño de cifras y letras
-  tracking: '0.07em', // espacio entre caracteres de un mismo grupo
-  groupGap: '0.4em', // hueco entre «0346» y «BRC»
+  fontSize: '18cqw', // tamaño de cifras y letras (MESPREG real: caracteres anchos)
+  tracking: '0.05em', // espacio entre caracteres de un mismo grupo
+  groupGap: '0.45em', // hueco entre «0346» y «BRC»
   offsetX: '0cqw', // mover el texto a izquierda (–) o derecha (+)
-  offsetY: '2.8cqw', // mover el texto arriba (–) o abajo (+)
+  offsetY: '-1.7cqw', // centrado óptico de las mayúsculas de MESPREG (arriba –, abajo +)
   band: '11.5cqw', // ancho de la banda azul
   blue: '#004eb0',
   ink: '#0d0d0f',
@@ -40,17 +40,23 @@ if (typeof document !== 'undefined' && !document.getElementById('plate-font')) {
 }
 
 const S = {
-  figure: { containerType: 'inline-size', width: '100%', maxWidth: 560, margin: '0 auto' } as CSSProperties,
+  figure: { containerType: 'inline-size', width: '100%', maxWidth: 600, marginInline: 'auto' } as CSSProperties,
   body: {
     display: 'flex',
     aspectRatio: '419 / 99',
-    border: `1cqw solid ${PLATE.ink}`,
-    borderRadius: '2.4cqw',
-    background: '#fdfcfc',
+    border: `1cqw solid #111b28`,
+    borderRadius: '2.6cqw',
+    // Chapa reflectante: blanco con un leve degradado metálico.
+    background: 'linear-gradient(180deg, #ffffff 0%, #f7f7f7 38%, #eeeeee 62%, #f9f9f8 100%)',
     overflow: 'hidden',
-    boxShadow: '0 0.4cqw 0 #0002, 0 3cqw 6cqw -3cqw #0006',
+    boxShadow: '0 0 0 0.25cqw rgb(255 255 255 / 0.9) inset, 0 0.5cqw 0 rgb(17 27 40 / 0.12), 0 2.5cqw 4.5cqw -2.5cqw rgb(17 27 40 / 0.4)',
   } as CSSProperties,
-  band: { width: PLATE.band, flex: 'none', background: PLATE.blue } as CSSProperties,
+  band: {
+    width: PLATE.band,
+    flex: 'none',
+    background: `linear-gradient(180deg, #1d5bb4 0%, ${PLATE.blue} 55%, #003f96 100%)`,
+    boxShadow: '-0.3cqw 0 0 rgb(255 255 255 / 0.18) inset',
+  } as CSSProperties,
   text: {
     flex: 1,
     display: 'flex',
@@ -121,5 +127,26 @@ export function ConsonantHint({ pattern }: { pattern: string }) {
         </span>
       ))}
     </p>
+  );
+}
+
+/**
+ * Matrícula con una palabra (Palabra del día): misma chapa y banda azul; el tamaño de
+ * letra se ajusta al número de letras para que quepa sin deformarse (hasta 10 letras).
+ */
+export function PlateWord({ word, className = '', label, maxWidth = 290 }: { word: string; className?: string; label?: string; maxWidth?: number }) {
+  const text = word.toLocaleUpperCase('es-ES');
+  const n = Math.max(1, Array.from(text).length);
+  // Ancho útil ≈ 80cqw; MESPREG ≈ 0,53em por carácter + 0,07em de espaciado.
+  const size = Math.min(18, 78 / (n * 0.6));
+  return (
+    <figure className={className} style={{ ...S.figure, marginInline: 0, maxWidth }} role="img" aria-label={label ?? `Matrícula con la palabra ${text}`} data-testid="plate-word">
+      <div style={S.body} aria-hidden>
+        <div style={S.band} />
+        <div style={{ ...S.text, fontSize: `${size.toFixed(2)}cqw` }}>
+          <span style={{ ...S.group, color: PLATE.ink }}>{text}</span>
+        </div>
+      </div>
+    </figure>
   );
 }

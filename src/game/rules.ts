@@ -1,4 +1,5 @@
 import type { Dictionary } from './dictionary.ts';
+import { EXCLUDED_LETTERS } from './leagues.ts';
 import { consonantsOf, hasOnlySpanishLetters, normalizeWord, plateLetters } from './normalize.ts';
 
 export type RejectReason = 'vacia' | 'caracteres' | 'num_consonantes' | 'consonantes' | 'no_existe';
@@ -17,6 +18,9 @@ export function checkAnswer(input: string, pattern: string, dict: Dictionary): A
   if (!w) return { ok: false, reason: 'vacia', message: 'Escribe una palabra.' };
   if (!hasOnlySpanishLetters(w)) {
     return { ok: false, reason: 'caracteres', message: 'Solo letras, sin espacios ni símbolos.' };
+  }
+  if (Array.from(w).some((ch) => EXCLUDED_LETTERS.has(ch))) {
+    return { ok: false, reason: 'caracteres', message: 'La Ñ no se usa en este juego.' };
   }
   const cons = consonantsOf(w);
   const target = Array.from(pattern);
