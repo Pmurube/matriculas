@@ -1,0 +1,1 @@
+-- Matrículas · 0007 · Supabase bloquea DELETE sin WHERE desde la API: se añade "where true".

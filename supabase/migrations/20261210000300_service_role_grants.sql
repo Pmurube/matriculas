@@ -1,0 +1,1 @@
+-- Matrículas · 0008 · Proyectos nuevos de Supabase no dan permisos automáticos a service_role.

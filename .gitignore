@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.netlify/
+.env
+.env.*
+!.env.example
+playwright-report/
+test-results/
+coverage/
+*.log
+.DS_Store
+supabase/.temp/
+supabase/.branches/
+*.zip
+proyecto.txt
