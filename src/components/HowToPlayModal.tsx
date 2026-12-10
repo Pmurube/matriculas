@@ -21,7 +21,6 @@ const EXAMPLES: [string, string, boolean, string][] = [
   ['BRC', 'ABARCA', true, 'Vocales delante también valen'],
   ['BRC', 'BARRACA', false, 'Repite la R'],
   ['BRC', 'ABARCO', false, 'Verbo conjugado'],
-  ['MNS', 'MENOS', true, 'M · N · S en orden'],
   ['MNS', 'MONOS', false, 'Plural'],
 ];
 
@@ -108,10 +107,11 @@ export function HowToPlayModal({ onClose }: { onClose: () => void }) {
         </section>
 
         <section>
-          <h3 className="mb-2 font-black uppercase tracking-wide">Rankings, racha y trofeos</h3>
+          <h3 className="mb-2 font-black uppercase tracking-wide">Clasificación, racha y trofeos</h3>
           <ul className="list-disc space-y-1 pl-5">
-            <li><b>Ranking diario</b> de tu liga: cuenta tu mejor partida del día. Se reinicia cada día (hora de Madrid).</li>
-            <li><b>Ranking histórico</b>: Puntos de Liga acumulados.</li>
+            <li><b>Mejores partidas</b>: las 10 partidas con más puntos. Puedes verlas de hoy, de la semana, del mes o de siempre, y de todas las ligas o de una en concreto.</li>
+            <li><b>Total</b>: Puntos de Liga acumulados con todas tus partidas.</li>
+            <li><b>Insignias de campeón</b>: la mejor partida del día, de la semana o del mes en una liga, y entrar en el top 10 del día de una liga.</li>
             <li><b>Racha de conducción</b>: días seguidos con al menos una partida. Si pasa un día entero sin jugar, vuelve a empezar.</li>
             <li>Tus trofeos, récords y estadísticas están en el <b>Garaje</b>.</li>
           </ul>

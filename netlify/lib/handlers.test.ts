@@ -37,6 +37,7 @@ function deps(over: Partial<Opts> = {}) {
         return { status: 'finished', ranks: { daily: 1, alltime: 3 } };
       }
       if (fn === 'merge_users') return { moved_games: 2 };
+      if (fn === 'get_game_positions') return { daily: 2 };
       throw new Error('unexpected ' + fn);
     }) as ServerDeps['rpc'],
     select: vi.fn(async () => []) as ServerDeps['select'],
@@ -93,7 +94,8 @@ describe('POST /api/game/submit', () => {
     expect((fin.p_progress as { leaguePoints: number }).leaguePoints).toBe(77);
     expect((fin.p_result as { league_after: string }).league_after).toBe('novato');
     expect(body.newAchievements).toEqual(expect.arrayContaining(['primera_marcha', 'sin_calarse', 'ni_una_marcha_atras']));
-    expect(body.ranks).toEqual({ daily: 1, alltime: 3 });
+    expect(body.ranks).toEqual({ daily: 2, alltime: 3 }); // daily: «Mejores partidas · Hoy · Todas»
+    expect(calls.find((c) => c.fn === 'get_game_positions')!.args).toEqual({ p_game_id: GAME_ID });
   });
   it('ascenso: 30 + 72 → Bronce con F, G, H', async () => {
     const events = [...tenSolves, ...[33, 36, 39, 42, 45].map((s) => ({ t: 'attempt', word: 'barco', at: s * 1000 }))];
@@ -146,5 +148,19 @@ describe('POST /api/account/merge', () => {
   it('rechaza si el destino es anónimo o el origen no lo es', async () => {
     expect((await handleMerge(post('/api/account/merge', { anonAccessToken: 'anon-token' }), deps({ user: { id: 'u1', is_anonymous: true } }).d)).status).toBe(401);
     expect((await handleMerge(post('/api/account/merge', { anonAccessToken: 'tok' }), deps().d)).status).toBe(400);
+  });
+});
+
+describe('posición en «Mejores partidas»', () => {
+  it('si falla la consulta de posición, la partida se guarda igual y la etiqueta se omite', async () => {
+    const { d } = deps();
+    const rpc = d.rpc;
+    d.rpc = (async (fn: string, args: Record<string, unknown>) => {
+      if (fn === 'get_game_positions') throw new Error('boom');
+      return rpc(fn, args);
+    }) as ServerDeps['rpc'];
+    const res = await handleSubmit(post('/api/game/submit', { gameId: GAME_ID, events: tenSolves }), d);
+    expect(res.status).toBe(200);
+    expect((await res.json()).ranks).toEqual({ daily: null, alltime: 3 });
   });
 });

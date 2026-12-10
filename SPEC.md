@@ -22,7 +22,7 @@ Normalización: NFC, minúsculas `es-ES`; `plain_key` sin tildes ni diéresis. C
 
 Una respuesta es válida si y solo si tiene exactamente las tres consonantes de la matrícula, una vez cada una y en el mismo orden (solo se añaden vocales, con o sin tilde o diéresis), y está en el diccionario procesado (sin nombres propios, siglas, plurales ni verbos conjugados; sí masculino/femenino singular, infinitivos, gerundios y participios singulares). Puede haber varias soluciones.
 
-Ejemplos: BRC → BARCO ✓ · BARCA ✓ · ABARCA ✓ · BARRACA ✗ (repite R) · ABARCO ✗ (verbo conjugado). MNS → MENOS ✓ · MONOS ✗ (plural).
+Ejemplos: BRC → BARCO ✓ · BARCA ✓ · ABARCA ✓ · BARRACA ✗ (repite R) · ABARCO ✗ (verbo conjugado). MNS → MONOS ✗ (plural).
 
 ## 3. Puntuación (src/game/scoring.ts)
 
@@ -66,12 +66,12 @@ Pool = patrones de 3 consonantes con ≥1 solución, sin Ñ, cuya **primera cons
 - La progresión se actualiza al terminar la partida, sin interrumpirla. Una partida no puede sumar dos veces (id de partida registrado; en servidor, estado `active → finished` una sola vez).
 - Matrículas disponibles por liga (diccionario actual): 564 · 972 · 1.315 · 1.875 · 2.359 · 2.695 · 2.860.
 
-## 7. Rankings (Supabase)
+## 7. Clasificación (Supabase)
 
-- **Histórico**: Puntos de Liga acumulados; muestra la liga de cada jugador; no se reinicia.
-- **Diario por liga**: mejor partida del día de cada jugador; se reinicia cada día (Europe/Madrid). Cada partida se registra en la liga en la que **empezó**. Un jugador solo aparece en el diario de su **liga actual**.
-- También se guardan la mejor partida semanal (lunes–domingo) y mensual por liga, para las insignias de campeón.
-- Solo se exponen alias, puntuación/puntos, liga, periodo y posición. Sin Supabase no se muestra ningún ranking ni jugador ficticio; solo «tus datos en este dispositivo».
+- **Mejores partidas**: las 10 partidas con más puntos (un jugador puede aparecer varias veces). Formato: usuario · liga · fecha · puntos. Filtros: periodo (**Hoy**, **Semana** lunes–domingo, **Mes** natural, **Siempre** por defecto; Europe/Madrid) y liga (**Todas** por defecto o una). Cada partida cuenta en la liga en la que **empezó**, así que lo jugado antes de ascender sigue visible filtrando por la liga anterior. Consulta: `get_top_games(periodo, liga, límite)`; marca las partidas propias (`is_me`).
+- **Total**: Puntos de Liga acumulados; muestra la liga de cada jugador; no se reinicia (`get_alltime_ranking`).
+- Tras cada partida el servidor devuelve su posición en «Mejores partidas · Hoy · Todas» (`get_game_positions`) y la posición en Total.
+- Solo se exponen alias, liga, fecha, puntos y posición. Sin Supabase no se muestra ningún jugador ficticio; solo «tus datos en este dispositivo».
 
 ## 8. Trofeos e insignias (src/game/achievements.ts)
 
@@ -81,7 +81,7 @@ No acumulables: una insignia por id con contador de veces. Catálogo ampliable a
 - **Palabras**: Palabra larga (≥8) · Kilométrica (≥10; solo 6 palabras posibles) · Amante de la U / Rey de la I (100 acumuladas) · Vocalista (1.000 vocales) · Diccionario andante (500 palabras distintas).
 - **Constancia**: Conductor habitual (7 días) · Kilómetro 100 / 1.000 · Viajero incansable (150 partidas) · Siempre en ruta (30 días) · Vuelta al mundo (10.000 matrículas).
 - **Racha**: 3, 7, 14 y 30 días consecutivos (se conservan aunque la racha se rompa).
-- **Competición** (solo servidor, al cerrar cada periodo con ranking real): Campeón diario/semanal/mensual de su liga · Top 10 de la liga (día) · Primera posición histórica. Tarea programada `award-champions` (cron `15 0 * * *` UTC) → `award_period_champions()`, idempotente.
+- **Competición** (solo servidor, al cerrar cada periodo, con las mismas partidas que «Mejores partidas»): Campeón diario/semanal/mensual = partida nº 1 de ese periodo en una liga · Top 10 de la liga = una partida en el top 10 del día de una liga (una vez por jugador y día) · Primera posición histórica = nº 1 de Total. Tarea programada `award-champions` (cron `15 0 * * *` UTC) → `award_period_champions()`, idempotente.
 - Eliminados: Coleccionista e Infinita (12+ letras, imposible con el diccionario: máximo 10). Migrados: Hora punta → A fondo; Larga distancia → Kilométrica. Sin GPS se conserva como trofeo de evento (oculto si no se tiene).
 
 ## 8 bis. Garaje, resultados y ayudas

@@ -102,8 +102,8 @@ export function ResultPanel({ result, state, onReplay, onHome }: { result: GameR
       )}
       {(result.ranks?.daily || result.ranks?.alltime || lg?.recordPosition) && (
         <div className="panel flex flex-wrap gap-2 p-4" data-testid="result-ranks">
-          {result.ranks?.daily ? <span className="chip bg-forest-soft text-forest">#{result.ranks.daily} hoy en {getLeague(lg?.startedIn ?? 'novato').name}</span> : null}
-          {result.ranks?.alltime ? <span className="chip bg-forest-soft text-forest">#{result.ranks.alltime} histórico</span> : null}
+          {result.ranks?.daily ? <span className="chip bg-forest-soft text-forest" data-testid="rank-daily">#{result.ranks.daily} en mejores partidas de hoy</span> : null}
+          {result.ranks?.alltime ? <span className="chip bg-forest-soft text-forest" data-testid="rank-total">#{result.ranks.alltime} en Total</span> : null}
           {lg?.recordPosition ? <span className="chip bg-slate-soft">Tu récord nº {lg.recordPosition}</span> : null}
         </div>
       )}

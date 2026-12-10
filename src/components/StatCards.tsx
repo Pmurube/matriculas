@@ -39,7 +39,7 @@ export function StatCards({ score, best, leagueName, onLeague }: { score: number
   const leagueId = LEAGUES.find((l) => l.name === leagueName)?.id ?? LEAGUES[0].id;
   const leagueInner = (
     <>
-      <Dot src={leagueIcon(leagueId)} tone="bg-slate-soft" testId={`stat-league-icon-${leagueId}`} />
+      <Dot src={leagueIcon(leagueId)} tone="border border-line bg-[#faf6f0]" testId={`stat-league-icon-${leagueId}`} />
       <Body label="Liga">
         <span className="mt-0.5 block truncate text-base font-extrabold sm:text-lg">{leagueName}</span>
         {onLeague && <span className="block text-xs text-muted">Ver ranking</span>}

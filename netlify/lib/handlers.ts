@@ -186,6 +186,15 @@ export async function handleSubmit(req: Request, deps: ServerDeps): Promise<Resp
           p_expected_version: row?.version ?? 0,
           p_achievements: achievements,
         });
+        // Posición de esta partida en «Mejores partidas · Hoy · Todas las ligas».
+        // Si falla, la partida ya está guardada: solo se omite la etiqueta.
+        let daily: number | null = null;
+        try {
+          const pos = await deps.rpc<{ daily: number | null } | null>('get_game_positions', { p_game_id: gameId });
+          daily = pos?.daily ?? null;
+        } catch {
+          daily = null;
+        }
         return json(200, {
           status: 'finished',
           score: summary.score,
@@ -193,7 +202,7 @@ export async function handleSubmit(req: Request, deps: ServerDeps): Promise<Resp
           passed: summary.passed,
           bestWord: summary.bestWord,
           bestCombo: summary.bestCombo,
-          ranks: saved?.ranks ?? { daily: null, alltime: null },
+          ranks: { daily, alltime: saved?.ranks?.alltime ?? null },
           newAchievements: applied.fresh,
           league: {
             pointsEarned: applied.pointsEarned,

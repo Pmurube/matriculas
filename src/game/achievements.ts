@@ -142,11 +142,11 @@ export const ACHIEVEMENTS: AchievementDef[] = [
   { id: 'racha_14', name: 'Racha de 14 días', description: 'Juega 14 días consecutivos.', category: 'rachas', kind: 'progress', ...cumulative('streak', 14) },
   { id: 'racha_30', name: 'Racha de 30 días', description: 'Juega 30 días consecutivos.', category: 'rachas', kind: 'progress', ...cumulative('streak', 30) },
   // ── Competición (las concede el servidor al cerrar cada periodo) ──
-  { id: 'campeon_diario', name: 'Campeón diario', description: 'Nº 1 del ranking diario de tu liga.', category: 'competicion', kind: 'competitive' },
-  { id: 'campeon_semanal', name: 'Campeón semanal', description: 'Mejor partida de la semana en tu liga.', category: 'competicion', kind: 'competitive' },
-  { id: 'campeon_mensual', name: 'Campeón mensual', description: 'Mejor partida del mes en tu liga.', category: 'competicion', kind: 'competitive' },
-  { id: 'top10_liga', name: 'Top 10 de la liga', description: 'Termina un día entre los 10 primeros de tu liga.', category: 'competicion', kind: 'competitive' },
-  { id: 'primero_historico', name: 'Primera posición histórica', description: 'Nº 1 del ranking histórico de Puntos de Liga.', category: 'competicion', kind: 'competitive' },
+  { id: 'campeon_diario', name: 'Campeón diario', description: 'Logra la mejor partida del día en una liga.', category: 'competicion', kind: 'competitive' },
+  { id: 'campeon_semanal', name: 'Campeón semanal', description: 'Logra la mejor partida de la semana en una liga.', category: 'competicion', kind: 'competitive' },
+  { id: 'campeon_mensual', name: 'Campeón mensual', description: 'Logra la mejor partida del mes en una liga.', category: 'competicion', kind: 'competitive' },
+  { id: 'top10_liga', name: 'Top 10 de la liga', description: 'Entra en el top 10 de mejores partidas del día en una liga.', category: 'competicion', kind: 'competitive' },
+  { id: 'primero_historico', name: 'Primera posición histórica', description: 'Nº 1 de la clasificación Total de Puntos de Liga.', category: 'competicion', kind: 'competitive' },
   // ── Eventos (Clásico desactivado: solo visible si ya se tiene) ──
   { id: 'sin_gps', name: 'Sin GPS', description: 'Completa Clásico sin pasar.', category: 'eventos', kind: 'progress', repeatable: true, hidden: true, check: (c) => c.game.mode === 'clasico' && c.game.passed === 0 && c.game.solved === 10 },
 ];

@@ -69,14 +69,19 @@ export function mergeAnonymous(targetToken: string, anonAccessToken: string) {
   return post<{ status: string }>('/api/account/merge', { anonAccessToken }, targetToken);
 }
 
-export interface DailyRow {
+export type RankingPeriod = 'daily' | 'weekly' | 'monthly' | 'alltime';
+
+/** Una partida de «Mejores partidas». Un jugador puede aparecer varias veces. */
+export interface TopGameRow {
   position: number;
   alias: string;
-  score: number;
   league: LeagueId;
-  period_key: string;
+  played_at: string;
+  score: number;
+  is_me: boolean;
 }
 
+/** Fila de «Total» (Puntos de Liga acumulados). */
 export interface AlltimeRow {
   position: number;
   alias: string;
@@ -87,22 +92,25 @@ export interface AlltimeRow {
 export interface MyRanks {
   league: LeagueId;
   league_points: number;
-  daily_score: number | null;
-  daily_position: number | null;
   alltime_position: number | null;
 }
 
-/** Rankings REALES (Supabase). Sin conexión devuelve null: nunca se simulan jugadores. */
-export async function fetchRankings(league: LeagueId): Promise<{ daily: DailyRow[]; alltime: AlltimeRow[]; me: MyRanks | null } | null> {
+/** «Mejores partidas» REALES (Supabase). Sin conexión devuelve null: nunca se simulan jugadores. */
+export async function fetchTopGames(period: RankingPeriod, league: LeagueId | null): Promise<TopGameRow[] | null> {
   const p = getSupabase();
   if (!p) return null;
   const sb = await p;
-  const [daily, alltime, me] = await Promise.all([
-    sb.rpc('get_daily_ranking', { p_league: league, p_limit: 20 }),
-    sb.rpc('get_alltime_ranking', { p_limit: 20 }),
-    sb.rpc('get_my_ranks'),
-  ]);
-  if (daily.error) throw new Error(daily.error.message);
+  const { data, error } = await sb.rpc('get_top_games', { p_period: period, p_league: league, p_limit: 10 });
+  if (error) throw new Error(error.message);
+  return (data ?? []) as TopGameRow[];
+}
+
+/** «Total» REAL (Supabase) y tu posición. */
+export async function fetchTotalRanking(): Promise<{ rows: AlltimeRow[]; me: MyRanks | null } | null> {
+  const p = getSupabase();
+  if (!p) return null;
+  const sb = await p;
+  const [alltime, me] = await Promise.all([sb.rpc('get_alltime_ranking', { p_limit: 20 }), sb.rpc('get_my_ranks')]);
   if (alltime.error) throw new Error(alltime.error.message);
-  return { daily: (daily.data ?? []) as DailyRow[], alltime: (alltime.data ?? []) as AlltimeRow[], me: (me.data ?? null) as MyRanks | null };
+  return { rows: (alltime.data ?? []) as AlltimeRow[], me: (me.data ?? null) as MyRanks | null };
 }

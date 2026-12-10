@@ -27,11 +27,11 @@ insert into public.achievements (id, name, description, kind, category, sort_ord
   ('racha_7', 'Racha de 7 días', 'Juega 7 días consecutivos.', 'progress', 'rachas', 220),
   ('racha_14', 'Racha de 14 días', 'Juega 14 días consecutivos.', 'progress', 'rachas', 230),
   ('racha_30', 'Racha de 30 días', 'Juega 30 días consecutivos.', 'progress', 'rachas', 240),
-  ('campeon_diario', 'Campeón diario', 'Nº 1 del ranking diario de tu liga.', 'competitive', 'competicion', 250),
-  ('campeon_semanal', 'Campeón semanal', 'Mejor partida de la semana en tu liga.', 'competitive', 'competicion', 260),
-  ('campeon_mensual', 'Campeón mensual', 'Mejor partida del mes en tu liga.', 'competitive', 'competicion', 270),
-  ('top10_liga', 'Top 10 de la liga', 'Termina un día entre los 10 primeros de tu liga.', 'competitive', 'competicion', 280),
-  ('primero_historico', 'Primera posición histórica', 'Nº 1 del ranking histórico de Puntos de Liga.', 'competitive', 'competicion', 290),
+  ('campeon_diario', 'Campeón diario', 'Logra la mejor partida del día en una liga.', 'competitive', 'competicion', 250),
+  ('campeon_semanal', 'Campeón semanal', 'Logra la mejor partida de la semana en una liga.', 'competitive', 'competicion', 260),
+  ('campeon_mensual', 'Campeón mensual', 'Logra la mejor partida del mes en una liga.', 'competitive', 'competicion', 270),
+  ('top10_liga', 'Top 10 de la liga', 'Entra en el top 10 de mejores partidas del día en una liga.', 'competitive', 'competicion', 280),
+  ('primero_historico', 'Primera posición histórica', 'Nº 1 de la clasificación Total de Puntos de Liga.', 'competitive', 'competicion', 290),
   ('sin_gps', 'Sin GPS', 'Completa Clásico sin pasar.', 'progress', 'eventos', 300)
 on conflict (id) do update
   set name = excluded.name,
