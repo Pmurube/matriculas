@@ -2,6 +2,8 @@
  * Acceso a Supabase desde Netlify Functions mediante fetch (sin SDK).
  * SOLO servidor: usa SUPABASE_SERVICE_ROLE_KEY. Nunca importar desde src/.
  */
+import type { DictionaryFile } from '../../src/game/dictionary.ts';
+import dictionaryFile from '../../public/data/dictionary.json';
 
 export interface AuthUser {
   id: string;
@@ -9,6 +11,11 @@ export interface AuthUser {
 }
 
 export interface ServerDeps {
+  /**
+   * Palabras del diccionario incluidas en la propia función (sin consultar la base de datos).
+   * Si no se define, se piden a Supabase con la RPC dictionary_snapshot.
+   */
+  localWords?: () => string[];
   getUser(token: string): Promise<AuthUser | null>;
   rpc<T = unknown>(fn: string, args: Record<string, unknown>): Promise<T>;
   select<T = unknown>(pathAndQuery: string): Promise<T>;
@@ -28,6 +35,15 @@ function env(name: string): string {
   return v;
 }
 
+/**
+ * Diccionario empaquetado con la función (public/data/dictionary.json, generado por
+ * `npm run words:clean` a partir del mismo Palabras.rtf que se sube a Supabase).
+ * Así la primera partida no espera a descargar 15.635 palabras de la base de datos.
+ */
+function bundledWords(): string[] {
+  return Object.values((dictionaryFile as DictionaryFile).patterns).flat();
+}
+
 export function createServerDeps(): ServerDeps {
   const url = env('SUPABASE_URL').replace(/\/$/, '');
   const service = env('SUPABASE_SERVICE_ROLE_KEY');
@@ -35,6 +51,7 @@ export function createServerDeps(): ServerDeps {
   const adminHeaders = { apikey: service, Authorization: `Bearer ${service}`, 'Content-Type': 'application/json' };
 
   return {
+    localWords: bundledWords,
     async getUser(token) {
       if (!token) return null;
       const res = await fetch(`${url}/auth/v1/user`, { headers: { apikey: anon, Authorization: `Bearer ${token}` } });

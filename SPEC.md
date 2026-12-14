@@ -111,6 +111,13 @@ Inicio anónimo inmediato, alias público editable y vinculación por magic link
 
 RLS en todas las tablas de `public`. Escrituras de partidas, progreso, rankings e insignias solo vía funciones `security definer` ejecutables por `service_role` desde Netlify Functions. El servidor: comprueba usuario y propiedad, liga de inicio y consonantes de salida, tiempos (≤150 s tras el inicio, ningún evento ≥120 s, ≥0,8 s entre aciertos), reproduce los eventos, recalcula todo y rechaza duplicados (409), manipulaciones (422) y exceso de partidas (429). Limitación conocida: el cliente conoce la secuencia y su reloj; un bot perfecto dentro de esos límites no se detecta.
 
+## 12 bis. Rendimiento y carga
+
+- Las Netlify Functions llevan el diccionario incluido (`public/data/dictionary.json`, generado del mismo `Palabras.rtf` que se sube a Supabase): no lo descargan de la base de datos en cada arranque. `dictionary_snapshot` queda como respaldo. Si cambias `Palabras.rtf`, regenera con `npm run words:clean` **y** súbelo a Supabase con `npm run words:push`.
+- Al empezar partida: progreso, consonantes raras y diccionario se obtienen en paralelo.
+- Mientras el servidor prepara la partida se muestra «Cargando partida…». Si tarda más de 12 s, se juega igual sin sumar Puntos de Liga y se avisa.
+- Móvil, durante la partida: sin el recordatorio de consonantes ni las tarjetas inferiores; tiempo, combo, matrícula y respuesta compactos y visibles con el teclado abierto.
+
 ## 13. Fuera de alcance
 
 Puntos DGT, monedas, tienda, cosméticos, pase de batalla, carné mensual, misiones diarias, recompensas por iniciar sesión, comodines, nuevos modos, eventos activos, notificaciones push, pistas y vidas.

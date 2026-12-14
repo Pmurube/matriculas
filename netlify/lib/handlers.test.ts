@@ -164,3 +164,19 @@ describe('posición en «Mejores partidas»', () => {
     expect((await res.json()).ranks).toEqual({ daily: null, alltime: 3 });
   });
 });
+
+describe('diccionario incluido en la función', () => {
+  it('si hay palabras locales, no consulta dictionary_snapshot', async () => {
+    const { d, calls } = deps({ progress: { data: {}, league_points: 0, version: 0, current_league: 'novato' } });
+    d.localWords = () => ['barco', 'barca', 'cabra'];
+    const res = await handleStart(post('/api/game/start', { mode: 'contrarreloj' }), d);
+    expect(res.status).toBe(200);
+    expect(calls.some((c) => c.fn === 'dictionary_snapshot')).toBe(false);
+    expect((await res.json()).plates.every((p: { pattern: string }) => ['brc', 'cbr'].includes(p.pattern))).toBe(true);
+  });
+  it('el diccionario incluido coincide con el archivo de palabras', async () => {
+    const { realDictionary } = await import('../../tests/helpers.ts');
+    const file = (await import('../../public/data/dictionary.json')).default as { patterns: Record<string, string[]> };
+    expect(Object.values(file.patterns).flat().length).toBe(realDictionary().size);
+  });
+});

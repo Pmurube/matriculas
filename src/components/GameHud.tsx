@@ -15,11 +15,11 @@ export function GameHud({ state, remainingMs }: { state: GameState; remainingMs:
     <div className="flex flex-wrap items-center justify-center gap-2">
       {state.mode === 'contrarreloj' ? (
         <>
-          <span role="timer" aria-label={`Tiempo restante ${mmss(remainingMs)}`} data-testid="timer" className={`chip text-xl tabular-nums ${low ? 'bg-warn-soft text-warn' : 'bg-road-soft text-road'}`}>
+          <span role="timer" aria-label={`Tiempo restante ${mmss(remainingMs)}`} data-testid="timer" className={`chip py-0.5 text-lg tabular-nums sm:py-1 sm:text-xl ${low ? 'bg-warn-soft text-warn' : 'bg-road-soft text-road'}`}>
             <IconTimer /> {mmss(remainingMs)}
           </span>
-          <span className="chip bg-combo-soft text-combo" data-testid="combo" aria-label={`Combo ${state.streak}`}>
-            <IconFlame /> COMBO <span className="text-lg">× {state.streak}</span>
+          <span className="chip bg-combo-soft py-0.5 text-combo sm:py-1" data-testid="combo" aria-label={`Combo ${state.streak}`}>
+            <IconFlame /> COMBO <span className="text-base sm:text-lg">× {state.streak}</span>
           </span>
         </>
       ) : (

@@ -29,6 +29,25 @@ export interface GameResult {
   suggestion: Suggestion | null;
 }
 
+/** Si el servidor tarda más que esto en preparar la partida, se juega sin ranking. */
+const START_TIMEOUT_MS = 12_000;
+
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const id = setTimeout(() => reject(Object.assign(new Error('timeout'), { status: 408 })), ms);
+    p.then(
+      (v) => {
+        clearTimeout(id);
+        resolve(v);
+      },
+      (e) => {
+        clearTimeout(id);
+        reject(e);
+      },
+    );
+  });
+}
+
 function newGameId(): string {
   return globalThis.crypto?.randomUUID?.() ?? `local-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 }
@@ -133,14 +152,20 @@ export function useGame(dict: Dictionary | null, online: boolean, leaguePoints: 
     let plates = null;
     if (online) {
       try {
-        const g = await startOnlineGame(mode);
+        const g = await withTimeout(startOnlineGame(mode), START_TIMEOUT_MS);
         plates = g.plates;
         gameIdRef.current = g.gameId;
         if (g.league) startLeagueRef.current = g.league;
         rareRef.current = g.rareConfig ?? RARE_CONSONANTS;
       } catch (e) {
         const status = (e as { status?: number }).status;
-        setNotice(status === 429 ? 'Demasiadas partidas seguidas: esta no sumará Puntos de Liga.' : 'Sin conexión con el servidor: esta partida no sumará Puntos de Liga.');
+        setNotice(
+          status === 429
+            ? 'Demasiadas partidas seguidas: esta no sumará Puntos de Liga.'
+            : status === 408
+              ? 'El servidor ha tardado demasiado: esta partida no sumará Puntos de Liga.'
+              : 'Sin conexión con el servidor: esta partida no sumará Puntos de Liga.',
+        );
       }
     }
     plates ??= generatePlates(dict, mode, randomSeed(), { allowedFirst: unlockedFirstConsonants(league.min) });

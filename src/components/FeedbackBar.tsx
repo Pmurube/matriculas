@@ -24,7 +24,7 @@ export function FeedbackBar({ feedback, mode }: { feedback: { id: number; fb: Fe
     body = <span className="flex items-center gap-1.5 font-bold"><IconSkip />Matrícula pasada.{mode === 'contrarreloj' ? ' Combo a cero.' : ''}</span>;
   }
   return (
-    <div role="status" aria-live="polite" data-testid="feedback" data-kind={fb?.kind ?? 'idle'} key={feedback?.id ?? 0} className={`animate-rise min-h-14 rounded-xl border px-4 py-3 text-sm ${tone}`}>
+    <div role="status" aria-live="polite" data-testid="feedback" data-kind={fb?.kind ?? 'idle'} key={feedback?.id ?? 0} className={`animate-rise min-h-11 rounded-xl border px-3 py-2 text-xs sm:min-h-14 sm:px-4 sm:py-3 sm:text-sm ${tone}`}>
       {body}
     </div>
   );

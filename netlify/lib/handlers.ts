@@ -18,7 +18,8 @@ let dictCache: { dict: Dictionary; at: number } | null = null;
 
 export async function loadDictionary(deps: ServerDeps, now = Date.now()): Promise<Dictionary> {
   if (dictCache && now - dictCache.at < DICT_TTL_MS) return dictCache.dict;
-  const words = await deps.rpc<string[]>('dictionary_snapshot', {});
+  // Primero el diccionario incluido en la función (instantáneo); si no hay, el de Supabase.
+  const words = deps.localWords?.() ?? (await deps.rpc<string[]>('dictionary_snapshot', {}));
   const dict = buildDictionary(words ?? []);
   dictCache = { dict, at: now };
   return dict;
@@ -52,14 +53,17 @@ export async function handleStart(req: Request, deps: ServerDeps): Promise<Respo
   if (!isModePlayable(mode as GameMode)) return json(400, { error: 'mode_unavailable' });
 
   try {
-    const dict = await loadDictionary(deps);
+    // En paralelo: diccionario, progreso del jugador y consonantes raras.
     // La liga la decide el SERVIDOR a partir de los Puntos de Liga guardados.
-    const progress = await deps.rpc<ServerProgress>('get_progress', { p_user: user.id });
+    const [dict, progress, rare] = await Promise.all([
+      loadDictionary(deps),
+      deps.rpc<ServerProgress>('get_progress', { p_user: user.id }),
+      deps.select<{ consonant: string; bonus: number }[]>('rare_consonant_config?select=consonant,bonus&bonus=gt.0'),
+    ]);
     const league = leagueFor(progress?.league_points ?? 0);
     const seed = randomSeed() & 0x7fffffff;
     const plates = generatePlates(dict, mode as GameMode, seed, { allowedFirst: unlockedFirstConsonants(league.min) });
     const gameId = await deps.rpc<string>('start_game', { p_user: user.id, p_mode: mode, p_seed: seed, p_plates: plates, p_league: league.id });
-    const rare = await deps.select<{ consonant: string; bonus: number }[]>('rare_consonant_config?select=consonant,bonus&bonus=gt.0');
     const rareConfig: RareConsonantConfig = Object.fromEntries(rare.map((r) => [r.consonant, r.bonus]));
     return json(200, { gameId, mode, plates, rareConfig, league: league.id });
   } catch (e) {

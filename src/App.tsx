@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { MODE_LABEL, type GameMode } from './game/config.ts';
 import type { Dictionary } from './game/dictionary.ts';
 import { PERMANENT_MODE, playableModes } from './game/events.ts';
@@ -61,12 +61,29 @@ export default function App() {
   };
   const openLeague = () => setSection('liga');
 
+  /**
+   * Móvil: al abrirse el teclado, desplaza la vista para que la partida empiece arriba del todo
+   * (tiempo, combo, matrícula y respuesta visibles a la vez). En escritorio no hace nada.
+   */
+  const gameRef = useRef<HTMLElement>(null);
+  const keepGameInView = useCallback(() => {
+    if (window.matchMedia('(min-width: 640px)').matches) return;
+    window.setTimeout(() => gameRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 250);
+  }, []);
+  useEffect(() => {
+    if (game.phase !== 'playing') return;
+    const vv = window.visualViewport;
+    if (!vv) return;
+    vv.addEventListener('resize', keepGameInView);
+    return () => vv.removeEventListener('resize', keepGameInView);
+  }, [game.phase, keepGameInView]);
+
   return (
     <div className="mx-auto min-h-dvh max-w-[1040px] sm:px-6 sm:py-8">
       <div className="min-h-dvh overflow-hidden bg-white sm:min-h-0 sm:rounded-[28px] sm:border sm:border-line sm:shadow-[0_1px_2px_rgb(16_24_40/0.04),0_30px_70px_-30px_rgb(16_24_40/0.28)]">
         <Header open={setOverlay} onHome={goHome} />
         {!playing && <SectionTabs value={section} onChange={setSection} />}
-        <main className="space-y-5 bg-gradient-to-b from-surface to-white px-4 py-5 sm:space-y-6 sm:px-12 sm:py-8">
+        <main className={`space-y-5 bg-gradient-to-b from-surface to-white px-4  sm:space-y-6 sm:px-12 sm:py-8 ${playing ? 'py-3' : 'py-5'}`}>
           {dictError && <p role="alert" className="rounded-xl bg-warn-soft p-4 text-sm text-warn">No se pudo cargar el diccionario. Recarga la página.</p>}
           {progressError && <p role="alert" className="rounded-xl bg-warn-soft p-3 text-sm text-warn">{progressError}</p>}
           {game.notice && <p role="status" className="rounded-xl bg-asphalt p-3 text-sm">{game.notice}</p>}
@@ -91,18 +108,27 @@ export default function App() {
             </section>
           )}
 
-          {playing && st && (
-            <section aria-label={`Partida ${MODE_LABEL[st.mode]}`} className="space-y-4" data-testid="game">
+          {game.phase === 'starting' && <LoadingGame />}
+
+          {(game.phase === 'playing' || game.phase === 'submitting') && st && (
+            // Móvil: todo compacto para que matrícula, tiempo, combo y respuesta quepan con el teclado abierto.
+            <section ref={gameRef} aria-label={`Partida ${MODE_LABEL[st.mode]}`} className="scroll-mt-2 space-y-2.5 sm:space-y-4" data-testid="game">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-black uppercase tracking-widest text-muted">{MODE_LABEL[st.mode]}</p>
-                <button type="button" className="text-xs font-bold text-muted underline" onClick={game.reset} disabled={game.phase === 'submitting'}>Salir</button>
+                <p className="text-[11px] font-black uppercase tracking-widest text-muted sm:text-xs">{MODE_LABEL[st.mode]}</p>
+                <button type="button" className="min-h-8 text-xs font-bold text-muted underline" onClick={game.reset} disabled={game.phase === 'submitting'}>Salir</button>
               </div>
               <GameHud state={st} remainingMs={game.remainingMs} />
               <Plate score={st.score} pattern={plate?.pattern ?? 'fin'} pulse={pulse} />
-              {plate && <ConsonantHint key={`${st.index}-${plate.pattern}`} pattern={plate.pattern} />}
-              <AnswerForm onSubmit={game.submitWord} onPass={game.pass} disabled={game.phase !== 'playing'} resetKey={st.index} />
+              {plate && (
+                <div className="hidden sm:block">
+                  <ConsonantHint key={`${st.index}-${plate.pattern}`} pattern={plate.pattern} />
+                </div>
+              )}
+              <AnswerForm onSubmit={game.submitWord} onPass={game.pass} disabled={game.phase !== 'playing'} resetKey={st.index} onFocus={keepGameInView} />
               {game.phase === 'submitting' ? <p role="status" className="text-center text-sm font-bold">Validando partida…</p> : <FeedbackBar feedback={game.feedback} mode={st.mode} />}
-              <StatCards score={st.score} best={progress.bestScore} leagueName={league.name} />
+              <div className="hidden sm:block">
+                <StatCards score={st.score} best={progress.bestScore} leagueName={league.name} />
+              </div>
             </section>
           )}
 
@@ -116,7 +142,7 @@ export default function App() {
           {section === 'liga' && !playing && <LeagueView progress={progress} online={online} />}
           {section === 'garaje' && !playing && <GarageView progress={progress} online={online} dict={dict} />}
         </main>
-        <footer className="px-4 pb-6 sm:px-12">
+        <footer className={`px-4 pb-6 sm:block sm:px-12 ${playing ? 'hidden' : ''}`}>
           <div className="road-dash" aria-hidden />
           <p className="mt-3 flex items-center justify-center gap-2 text-center text-xs text-muted">
             <span className={`h-2 w-2 shrink-0 rounded-full ${online ? 'bg-road' : 'bg-[#6ba46b]'}`} aria-hidden />
@@ -128,5 +154,20 @@ export default function App() {
       {overlay === 'howto' && <HowToPlayModal onClose={() => setOverlay(null)} />}
       {overlay === 'account' && <AccountModal onClose={() => setOverlay(null)} account={account} updateAlias={updateAlias} linkEmail={linkEmail} signOut={signOut} />}
     </div>
+  );
+}
+
+/** Mientras el servidor prepara la partida: matrícula en espera, sin dejar la pantalla en blanco. */
+function LoadingGame() {
+  return (
+    <section aria-live="polite" aria-busy="true" className="space-y-4 py-2" data-testid="loading-game">
+      <div className="animate-pulse opacity-60">
+        <Plate score={0} pattern="---" label="Preparando la matrícula" />
+      </div>
+      <p className="flex items-center justify-center gap-2.5 text-sm font-bold text-slate" role="status">
+        <span className="h-4 w-4 animate-spin rounded-full border-2 border-forest/25 border-t-forest" aria-hidden />
+        Cargando partida…
+      </p>
+    </section>
   );
 }
